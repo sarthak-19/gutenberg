@@ -928,6 +928,18 @@ describe( 'private selectors', () => {
 	} );
 
 	describe( 'isBlockHidden', () => {
+		const originalExperimentalFlag =
+			window.__experimentalHideBlocksBasedOnScreenSize;
+
+		beforeEach( () => {
+			window.__experimentalHideBlocksBasedOnScreenSize = true;
+		} );
+
+		afterEach( () => {
+			window.__experimentalHideBlocksBasedOnScreenSize =
+				originalExperimentalFlag;
+		} );
+
 		const createState = ( blockVisibility, deviceType = 'Desktop' ) => ( {
 			settings: {
 				__experimentalDeviceType: deviceType,
@@ -957,6 +969,13 @@ describe( 'private selectors', () => {
 					],
 				] ),
 			},
+		} );
+
+		it( 'returns false when experimental flag is disabled', () => {
+			window.__experimentalHideBlocksBasedOnScreenSize = false;
+			const state = createState( false );
+			const result = isBlockHidden( state, 'test-block' );
+			expect( result ).toBe( false );
 		} );
 
 		it( 'returns true when blockVisibility is false (hidden everywhere)', () => {
@@ -1009,6 +1028,18 @@ describe( 'private selectors', () => {
 	} );
 
 	describe( 'isHiddenInAnyDevice', () => {
+		const originalExperimentalFlag =
+			window.__experimentalHideBlocksBasedOnScreenSize;
+
+		beforeEach( () => {
+			window.__experimentalHideBlocksBasedOnScreenSize = true;
+		} );
+
+		afterEach( () => {
+			window.__experimentalHideBlocksBasedOnScreenSize =
+				originalExperimentalFlag;
+		} );
+
 		const createState = ( blockVisibility ) => ( {
 			settings: {},
 			blocks: {
@@ -1038,26 +1069,29 @@ describe( 'private selectors', () => {
 			},
 		} );
 
+		it( 'returns false when experimental flag is disabled', () => {
+			window.__experimentalHideBlocksBasedOnScreenSize = false;
+			const state = createState( false );
+			expect( isHiddenInAnyDevice( state, 'test-block' ) ).toBe( false );
+		} );
+
 		it( 'returns false for block without visibility support', () => {
+			// This test verifies that hasBlockSupport check works correctly
+			// Since hasBlockSupport is imported and used directly, we test the behavior
+			// by using a block type that doesn't support visibility
 			const state = {
 				settings: {},
 				blocks: {
 					byClientId: new Map( [
-						[ 'test-block', { name: 'core/paragraph' } ],
+						[ 'test-block', { name: 'core/html' } ],
 					] ),
 					attributes: new Map( [ [ 'test-block', {} ] ] ),
 				},
 			};
-			// Mock hasBlockSupport to return false
-			jest.spyOn(
-				require( '@wordpress/blocks' ),
-				'hasBlockSupport'
-			).mockReturnValue( false );
 
 			const result = isHiddenInAnyDevice( state, 'test-block' );
+			// Should return false because core/html doesn't support visibility
 			expect( result ).toBe( false );
-
-			jest.restoreAllMocks();
 		} );
 
 		it( 'returns true when blockVisibility is false', () => {
